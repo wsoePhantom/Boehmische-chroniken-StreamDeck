@@ -2,7 +2,7 @@
   "Name": "Böhmische Chroniken",
   "Description": "Eigenständige KCD:MP-Serverstatistiken ohne zusätzliche Infrastruktur",
   "Author": "Böhmische Chroniken",
-  "Version": "1.0.1.0",
+  "Version": "1.0.2.0",
   "SDKVersion": 2,
   "Software": {
     "MinimumVersion": "6.5"

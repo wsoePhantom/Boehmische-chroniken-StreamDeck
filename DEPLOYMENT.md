@@ -1,6 +1,6 @@
-# Installation und Betrieb – Stable v1.0.1
+# Installation und Betrieb – Stable v1.0.2
 
-Es ist **kein externer Server** erforderlich. Die Stream-Deck-Software auf Windows führt das Plugin aus und fragt die öffentliche KCD:MP-Serverliste direkt ab.
+Es ist **kein externer Server** erforderlich. Die Stream-Deck-Software auf Windows führt das Plugin aus und fragt die öffentliche KCD:MP-Serverdetailseite direkt ab (Serverliste als Fallback).
 
 1. `Boehmische-Chroniken.streamDeckPlugin` aus dem Release herunterladen.
 2. Per Doppelklick installieren.

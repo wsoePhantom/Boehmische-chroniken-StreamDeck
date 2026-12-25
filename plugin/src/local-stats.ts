@@ -4,7 +4,8 @@ import { homedir } from "node:os";
 import type { Stats, History, Sample } from "./stats.js";
 
 const URL = "https://kcd-mp.com/server-list";
-const ADDRESS = "45.132.88.78:7777";
+const ADDRESS = "boehmische-chroniken.de:7777";
+const DETAIL_URL = `https://kcd-mp.com/join/${ADDRESS}`;
 const PERIOD = 18_000_000;
 const REFRESH = 60_000;
 const file = join(process.env.APPDATA || join(homedir(), "AppData", "Roaming"), "BoehmischeChroniken", "streamdeck-stats.json");
@@ -16,16 +17,50 @@ let lastAttempt = 0;
 function textOf(html: string): string {
   return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/\s+/g, " ").trim();
 }
-export function parseListing(html: string): { players: number; maximum: number } | null {
-  const rows = html.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi) || [];
-  const row = rows.find(r => textOf(r).includes(ADDRESS));
-  if (!row) return null;
-  const cells = row.match(/<td\b[^>]*>[\s\S]*?<\/td>/gi) || [];
-  const matches = cells.flatMap(c => [...textOf(c).matchAll(/\b(\d+)\s*\/\s*(\d+)\b/g)]);
-  if (matches.length !== 1) return null;
-  const players = Number(matches[0][1]), maximum = Number(matches[0][2]);
+type PlayerCount = { players: number; maximum: number };
+
+function parseCount(value: string): PlayerCount | null {
+  const match = /^(\d+)\s*\/\s*(\d+)$/.exec(value);
+  if (!match) return null;
+  const players = Number(match[1]), maximum = Number(match[2]);
   if (!Number.isSafeInteger(players) || !Number.isSafeInteger(maximum) || players < 0 || maximum < 1 || players > maximum) return null;
   return { players, maximum };
+}
+
+// The join page is server-specific and is not affected by list pagination.
+export function parseDetail(html: string): PlayerCount | null {
+  const addresses = [...html.matchAll(/<code\b[^>]*>([\s\S]*?)<\/code>/gi)]
+    .map(match => textOf(match[1]));
+  if (!addresses.includes(ADDRESS)) return null;
+  const counts = [...html.matchAll(/<dt\b[^>]*>([\s\S]*?)<\/dt>\s*<dd\b[^>]*>([\s\S]*?)<\/dd>/gi)]
+    .filter(match => textOf(match[1]) === "Players");
+  return counts.length === 1 ? parseCount(textOf(counts[0][2])) : null;
+}
+
+export function parseListing(html: string): PlayerCount | null {
+  const rows = html.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi) || [];
+  const matching = rows.filter(row => {
+    const addresses = [...row.matchAll(/<code\b[^>]*\bdata-field=["']address["'][^>]*>([\s\S]*?)<\/code>/gi)];
+    return addresses.length === 1 && textOf(addresses[0][1]) === ADDRESS;
+  });
+  if (matching.length !== 1) return null;
+  const cells = matching[0].match(/<td\b[^>]*>[\s\S]*?<\/td>/gi) || [];
+  const counts = cells.map(cell => textOf(cell)).filter(value => /^\d+\s*\/\s*\d+$/.test(value));
+  return counts.length === 1 ? parseCount(counts[0]) : null;
+}
+
+async function fetchCount(url: string, parse: (html: string) => PlayerCount | null): Promise<PlayerCount | null> {
+  const response = await fetch(url, { headers: { Accept: "text/html" }, signal: AbortSignal.timeout(8000) });
+  return response.ok ? parse(await response.text()) : null;
+}
+
+export async function fetchPlayerCount(): Promise<PlayerCount> {
+  // A missing/unavailable page is not evidence that there are zero players.
+  const detail = await fetchCount(DETAIL_URL, parseDetail).catch(() => null);
+  if (detail) return detail;
+  const listing = await fetchCount(URL, parseListing);
+  if (!listing) throw new Error("Server not found in public listing");
+  return listing;
 }
 function trim() {
   const now = Date.now();
@@ -46,10 +81,7 @@ async function initialize() {
   }
 }
 async function poll() {
-  const response = await fetch(URL, { headers: { Accept: "text/html" }, signal: AbortSignal.timeout(8000) });
-  if (!response.ok) throw new Error("Master list HTTP " + response.status);
-  const listing = parseListing(await response.text());
-  if (!listing) throw new Error("Server not found in public listing");
+  const listing = await fetchPlayerCount();
   const at = new Date().toISOString();
   state.latest = { ...listing, at };
   state.record = Math.max(state.record, listing.players);

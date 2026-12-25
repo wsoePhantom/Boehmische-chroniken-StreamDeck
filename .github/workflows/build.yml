@@ -27,7 +27,7 @@ jobs:
         run: python scripts/validate-package.py
       - uses: actions/upload-artifact@v4
         with:
-          name: streamdeck-standalone-1.0.0
+          name: streamdeck-standalone-1.0.2
           path: |
             build/de.boehmischechroniken.stats.sdPlugin/
             build/Boehmische-Chroniken.streamDeckPlugin

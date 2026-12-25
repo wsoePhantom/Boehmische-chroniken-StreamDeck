@@ -1,8 +1,8 @@
-# Stream Deck plugin – Stable 1.0.1
+# Stream Deck plugin – Stable 1.0.2
 
 Vier Aktionen: Serverstatus, Spieler online, Spielerrekord und 5-Stunden-Verlauf.
 
-Der Node.js-Prozess des Stream-Deck-Plugins fragt die öffentliche KCD:MP-Serverliste direkt ab und schreibt die Historie in den lokalen Windows-AppData-Ordner. Kein Backend, keine Konfiguration, kein API-Schlüssel.
+Der Node.js-Prozess des Stream-Deck-Plugins fragt die öffentliche KCD:MP-Serverdetailseite direkt ab (Serverliste als Fallback) und schreibt die Historie in den lokalen Windows-AppData-Ordner. Kein Backend, keine Konfiguration, kein API-Schlüssel.
 
 ## Build und Tests
 ```sh
